@@ -12,6 +12,10 @@ A static web app (HTML/JS, no backend, works offline). You enter a deck design a
 
 Each sheet has a border and a title block (Carpenter Johnny, project, address, legal description, owner, revision table, general notes, drawn by / checked / date / scale, sheet title and number such as "1 OF 5").
 
+## New in v1.5.1 (13 Dec 2026)
+
+- When a new version is published, an open or previously cached copy now switches to it and reloads itself once, so no hard refresh is needed. If a saved project cannot be displayed, the app opens with the default project instead of a blank page (the unreadable save is kept aside).
+
 ## New in v1.5.0 (13 Dec 2026)
 
 - **Blueprint look.** The back-wall grid is a clean, single top-down blueprint plan: light background, fine light grid, thin navy linework, dimension lines with extension lines and diagonal ticks, and the bundled osifont drafting font. OUT corner tags are small muted blue tags and IN tags small muted orange tags. Points are white drafting circles with a navy outline (44 px touch area).

@@ -17,7 +17,15 @@
     } catch (e) { /* ignore */ }
     return DP.defaultState();
   }
-  function merge(a, b) { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; }
+  function merge(a, b) {
+    for (const k in b) {
+      const av = a[k], bv = b[k];
+      if (Array.isArray(av) && !Array.isArray(bv)) continue; // saved value has the wrong shape: keep the default
+      if (av && typeof av === 'object' && !Array.isArray(av) && !(bv && typeof bv === 'object' && !Array.isArray(bv)) && bv !== undefined && k in a && typeof av !== 'string') continue;
+      if (bv && typeof bv === 'object' && !Array.isArray(bv) && av && typeof av === 'object' && !Array.isArray(av)) merge(av, bv); else a[k] = bv;
+    }
+    return a;
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(st)); }
     catch (e) { /* storage full or blocked: the Save button still works */ }
@@ -226,7 +234,7 @@
     }
     stage.innerHTML = '';
     const kind = estimate ? 'estimate copy (watermarked)' : 'final paid copy (clean)';
-    doc.setProperties({ title: 'Deck Planner — ' + (st.project.address || 'deck permit drawings') + ' — ' + kind, subject: 'Residential deck, City of Winnipeg', author: st.project.drawnBy || 'Carpenter Johnny', creator: 'Deck Planner v1.5.0' });
+    doc.setProperties({ title: 'Deck Planner — ' + (st.project.address || 'deck permit drawings') + ' — ' + kind, subject: 'Residential deck, City of Winnipeg', author: st.project.drawnBy || 'Carpenter Johnny', creator: 'Deck Planner v1.5.1' });
     try { doc.viewerPreferences({ PrintScaling: 'None', FitWindow: true }); } catch (e) { /* older viewers ignore it */ }
     if (!(opts && opts.print)) doc.save(filename);
     return doc;
@@ -280,6 +288,16 @@
   window.DeckPlanApp = { get state() { return st; }, get model() { return model; }, get sheets() { return sheets; }, render, changed: () => { syncDoor(); fillForm(); render(); }, exportAll, pdf, set: (k, v) => { set(k, v); fillForm(); render(); } };
   if (IS_PREVIEW) $('#pvBadge').hidden = false;
   if (DP.outlineUI) DP.outlineUI.init();
-  fillForm(); render();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  try { fillForm(); render(); } catch (e) { try { localStorage.setItem(KEY + '.unreadable', JSON.stringify(st)); } catch (e2) { /* ignore */ } st = DP.defaultState(); fillForm(); render(); }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return; // first install: nothing to refresh
+      reloaded = true;
+      try { save(); } catch (e) { /* ignore */ }
+      location.reload(); // a new version took over: show it right away, no hard refresh needed
+    });
+    navigator.serviceWorker.register('sw.js').then((reg) => { reg.update().catch(() => {}); }).catch(() => {});
+  }
 })();

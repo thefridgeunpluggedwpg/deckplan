@@ -136,7 +136,7 @@
   function fit() {
     const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const padT = 34, padB = Math.min(118, H * 0.36), padS = 30;
+    const padT = 34, padB = Math.min(118, H * 0.36), padS = 46;
     const aw = Math.max(60, W - 2 * padS), ah = Math.max(60, H - padT - padB);
     const s = Math.min(aw / Math.max(x1 - x0, 8), ah / Math.max(y1 - y0, 6), 40);
     view = { s, ox: W / 2 - ((x0 + x1) / 2) * s, oy: padT + (ah - (y1 - y0) * s) / 2 - y0 * s, manual: false };
@@ -192,20 +192,26 @@
     const yBack = px([0, G.maxY])[1];
     placed.push({ x: 0, y: yBack + 12, w: W, h: H }); // dimension rows live here: keep segment labels and tags out
     // name tags: Left corner, Right corner, and ONE combined door tag centred over the door
-    const tagSvg = [];
+    const tagSvg = []; let doorBelow = false; const houseBoxes = [];
     const tag = (cx, cyTop, txt, cls, anchorX) => {
-      const w = txt.length * 6.1 + 12, left = clamp(cx, w / 2 + 2, W - w / 2 - 2) - w / 2;
+      const w = txt.length * 6.1 + 12, left = clamp(cx, w / 2 + 3, W - w / 2 - 3) - w / 2;
       let yb = cyTop; // bottom of the tag
-      for (let k = 0; k < 6; k++) { const bb = { x: left, y: yb - 15, w, h: 15 }; if (!hits(bb, 2)) break; yb -= 17; }
-      const bb = { x: left, y: yb - 15, w, h: 15 }; placed.push(bb);
+      if (false) for (let k = 0; k < 6; k++) { const bb = { x: left, y: yb - 15, w, h: 15 }; if (!hits(bb, 2)) break; yb -= 17; }
+      const bb = { x: left, y: yb - 15, w, h: 15 }; placed.push(bb); if (cls === 'house') houseBoxes.push(bb);
       let s = '<g class="tag ' + cls + (cls === 'door' && !door.set ? ' unset' : '') + '">';
-      if (anchorX != null && (yb < cyTop - 1)) s += '<line x1="' + anchorX + '" y1="' + (cyTop + 2) + '" x2="' + (left + w / 2) + '" y2="' + yb + '" class="lead"/>';
+      if (cls === 'door' && anchorX != null) s += '<line x1="' + anchorX + '" y1="' + (cyTop + 12) + '" x2="' + (left + w / 2) + '" y2="' + yb + '" class="lead"/>';
+      if (cls === 'door' && doorBelow) s += '<line x1="' + (left + w / 2) + '" y1="' + (cyTop - 12) + '" x2="' + (left + w / 2) + '" y2="' + (yb - 15) + '" class="lead"/>';
       s += '<rect x="' + left + '" y="' + (yb - 15) + '" width="' + w + '" height="15" rx="2"/><text x="' + (left + w / 2) + '" y="' + (yb - 4) + '" text-anchor="middle">' + esc(txt) + '</text></g>';
       tagSvg.push(s);
     };
     { const P = px(pts[G.L]); tag(P[0], P[1] - 14, 'Left corner', 'house'); }
     { const P = px(pts[G.R]); tag(P[0], P[1] - 14, 'Right corner', 'house'); }
-    { const mx = (dl + dr) / 2, P = px([mx, backY(mx)]); tag(P[0], P[1] - 16, 'Door left · Door right', 'door', P[0]); }
+    { const mx = (dl + dr) / 2, P = px([mx, backY(mx)]);
+      const wD = 'Door left · Door right'.length * 6.1 + 12, lD = clamp(P[0], wD / 2 + 3, W - wD / 2 - 3) - wD / 2;
+      const above = { x: lD, y: P[1] - 22 - 15, w: wD, h: 15 };
+      const clash = houseBoxes.some((q) => above.x < q.x + q.w + 2 && above.x + above.w + 2 > q.x && above.y < q.y + q.h + 2 && above.y + above.h + 2 > q.y);
+      doorBelow = false;
+      tag(P[0], clash ? Math.min(...houseBoxes.map((q) => q.y)) - 3 : P[1] - 12, 'Door left · Door right', 'door', P[0]); }
 
     // IN / OUT corner tags (stepped shapes only), small muted technical tags
     if (!plain && !small0()) {
@@ -217,10 +223,10 @@
         const d1 = unit(A, P), d2 = unit(P, C), nrm = (d) => (cw > 0 ? [d[1], -d[0]] : [-d[1], d[0]]);
         const o1 = nrm(d1), o2 = nrm(d2); let vx = o1[0] + o2[0], vy = o1[1] + o2[1]; const L = Math.hypot(vx, vy);
         if (L < 0.2) { vx = P[0] - cx; vy = P[1] - cy; const l2 = Math.hypot(vx, vy) || 1; vx /= l2; vy /= l2; } else { vx /= L; vy /= L; }
-        const out = kinds[i] === 'out', w = 24, hh = 12;
+        const out = kinds[i] === 'out', w = 22, hh = 11;
         let bb = null, bx = 0, by = 0;
         const dirs = [[vx, vy], [vx, 0], [0, vy], [-vy, vx], [vy, -vx]].filter((d) => Math.hypot(d[0], d[1]) > 0.1).map((d) => { const l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; });
-        outer: for (const dist of [20, 30, 40, 52]) for (const d of dirs) {
+        outer: for (const dist of [24, 33, 43, 54]) for (const d of dirs) {
           bx = P[0] + d[0] * dist; by = P[1] + d[1] * dist;
           const t = { x: bx - w / 2, y: by - hh / 2, w, h: hh };
           if (!hits(t, 1.5) && inView(t)) { bb = t; break outer; }
@@ -239,7 +245,7 @@
       const vert = Math.abs(dx) < Math.abs(dy);
       const tw = txt.length * 6.2 + 4, th = 12;
       const fs = plen < 22 ? 10 : 11.5;
-      const bw = vert ? th : tw, bh = vert ? tw : th;
+      const bw = tw, bh = th; // all segment lengths are written horizontally
       let chosen = null;
       const slides = [0, 0.3, -0.3, 0.6, -0.6].map((f) => f * plen);
       outer: for (const dist of [13, 25, 37]) for (const sl of slides) {
@@ -253,7 +259,7 @@
         chosen = { t: { x: cxp - bw / 2, y: cyp - bh / 2, w: bw, h: bh }, cxp, cyp };
       }
       placed.push(chosen.t);
-      h += '<text x="' + chosen.cxp + '" y="' + (chosen.cyp + fs * 0.36) + '" class="dimt segdim" data-seg="' + i + '" font-size="' + fs + '" text-anchor="middle"' + (vert ? ' transform="rotate(-90 ' + chosen.cxp + ' ' + chosen.cyp + ')"' : '') + '>' + esc(txt) + '</text>';
+      h += '<text x="' + chosen.cxp + '" y="' + (chosen.cyp + fs * 0.36) + '" class="dimt segdim" data-seg="' + i + '" font-size="' + fs + '" text-anchor="middle"' + '>' + esc(txt) + '</text>';
     }
     // dimension rows under the back wall. Lane 1: Left corner -> Door left, door width, Door right -> Right corner. Lane 2: house width.
     const row1 = yBack + 40, row2 = yBack + 74;
@@ -326,6 +332,7 @@
     h += tagSvg.join('');
     svg.innerHTML = h;
     resolveOverlaps();
+    resolveDoorTag();
     svg.style.cursor = hover >= 0 || hoverD || hoverW >= 0 ? 'move' : 'default';
     const has = (id, on) => { const el = $('#' + id); if (el) el.disabled = !on; };
     has('olUndo', undo.length > 0); has('olDelPt', sel >= 0); has('olClear', true);
@@ -342,6 +349,17 @@
   }
   function small0() { return view.s < 2.2; }
   /* After layout, nudge segment length labels that still overlap a name tag, a corner tag or another label. */
+  function resolveDoorTag() {
+    const svg = $('#olSvg'); if (!svg) return;
+    const g = svg.querySelector('.tag.door'); if (!g) return;
+    const dt = g.querySelector('rect'), tx = g.querySelector('text'), lead = g.querySelector('line');
+    const R = (e) => { const b = e.getBBox(); return { x: b.x - 2, y: b.y - 2, w: b.width + 4, h: b.height + 4 }; };
+    const ov = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const hit = () => [...svg.querySelectorAll('.segdim, .kind rect, .tag.house rect, .cdim')].some((e) => ov(R(dt), R(e)));
+    if (!hit()) return;
+    const shift = (d) => { dt.setAttribute('y', parseFloat(dt.getAttribute('y')) + d); tx.setAttribute('y', parseFloat(tx.getAttribute('y')) + d); if (lead) lead.setAttribute('y2', parseFloat(lead.getAttribute('y2')) + d); };
+    for (let d = 3; d <= 40; d += 3) { shift(-d); if (!hit()) return; shift(d); }
+  }
   function resolveOverlaps() {
     const svg = $('#olSvg'); if (!svg) return;
     const isPt = (e) => /^(circle|polygon|path|rect)$/.test(e.tagName) && (e.classList.contains('ptdot') || e.classList.contains('ptring') || e.classList.contains('dpt'));
@@ -639,6 +657,7 @@
       if (!g.moved && Math.hypot(p[0] - g.start[0], p[1] - g.start[1]) < THRESH) return;
       if (!g.moved) {
         g.moved = true; g.last = p;
+        if (g.hit && g.hit.k === 'dot') { sel = g.hit.i; selD = null; g.hit = null; draw(); } // a single point never drags; only a wall segment (between two points) or a door edge reshapes
         if (g.hit) { snapshot(); g.drag = { hit: g.hit, orig: clone(pts), odoor: { ...door }, changed: false, k: g.hit.k === 'dot' ? g.hit.i : -1 }; if (g.hit.k === 'dot') { sel = g.hit.i; selD = null; } else if (g.hit.k === 'door') { selD = g.hit.s; sel = -1; } else { sel = -1; selD = null; } }
       }
       if (g.drag) {
