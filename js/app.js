@@ -82,6 +82,13 @@
     else if (el.dataset.type === 'num') v = v === '' ? '' : +v;
     set(el.dataset.k, v);
     if (el.hasAttribute('data-len')) showParsed(el);
+    // house-anchored door: typing its "from deck's left end" re-anchors it; moving the deck keeps it where it is on the house
+    const mo = /^openings\.(\d+)\.at$/.exec(el.dataset.k);
+    if (mo) { const o = st.openings[+mo[1]], at = DP.parseLen(v), off = DP.parseLen(st.deck.offset); if (o && o.houseX != null && isFinite(at) && isFinite(off)) o.houseX = DP.OL.ftStr(off + at); }
+    if (el.dataset.k === 'deck.offset' && syncDoor()) {
+      (st.openings || []).forEach((o, i) => { const inp = document.querySelector('[data-k="openings.' + i + '.at"]'); if (inp && o.houseX != null && document.activeElement !== inp) { inp.value = o.at; showParsed(inp); } });
+    }
+    if (/^site\.house[WD]$/.test(el.dataset.k) || el.dataset.k === 'deck.offset' || /^openings\.\d+\.(at|w)$/.test(el.dataset.k)) { if (DP.outlineUI) DP.outlineUI.refresh(); }
     if (el.dataset.k === 'decking.material') {
       const P = { composite: { thk: 1, boardW: 5.5, name: 'Composite deck boards 1" x 5 1/2"' }, pt: { thk: 1, boardW: 5.5, name: 'P.T. 5/4x6 deck boards 1" x 5 1/2"' }, pt2x6: { thk: 1.5, boardW: 5.5, name: 'P.T. 2x6 deck boards 1 1/2" x 5 1/2"' } }[v];
       if (P) { Object.keys(P).forEach((k) => set('decking.' + k, P[k])); fillForm(); }
@@ -100,11 +107,24 @@
     return req.every((k) => { const v = DP.parseLen(get(k)); return isFinite(v) && (v > 0 || /\.at$/.test(k) && v === 0); });
   }
 
+  // A door placed on the back-wall grid is fixed to the house: its distance from the house's left edge is kept in houseX, and the
+  // "from deck's left end" value the sheets use is worked out from it, so moving the deck never moves the door.
+  function syncDoor() {
+    const off = DP.parseLen(st.deck && st.deck.offset); let moved = false;
+    (st.openings || []).forEach((o) => {
+      if (o.houseX == null) return;
+      const hx = DP.parseLen(o.houseX); if (!isFinite(hx) || !isFinite(off)) return;
+      const at = DP.OL.ftStr(hx - off);
+      if (o.at !== at) { o.at = at; moved = true; }
+    });
+    return moved;
+  }
   function syncOutline() { // a drawn outline sets the house box (width x depth) so old versions and the rectangle fallback agree
     const o = st.site && st.site.outline;
     if (o && o.mode === 'draw') { const an = DP.OL.analyze(st.site); if (an) { st.site.houseW = DP.OL.fmtLen(an.w); st.site.houseD = DP.OL.fmtLen(an.h); } }
   }
   function render() {
+    syncDoor();
     syncOutline();
     save();
     if (!valid()) { toast('Some lengths are missing or not readable. Fix the red fields.'); return; }
@@ -206,7 +226,7 @@
     }
     stage.innerHTML = '';
     const kind = estimate ? 'estimate copy (watermarked)' : 'final paid copy (clean)';
-    doc.setProperties({ title: 'Deck Planner — ' + (st.project.address || 'deck permit drawings') + ' — ' + kind, subject: 'Residential deck, City of Winnipeg', author: st.project.drawnBy || 'Carpenter Johnny', creator: 'Deck Planner v1.4.1' });
+    doc.setProperties({ title: 'Deck Planner — ' + (st.project.address || 'deck permit drawings') + ' — ' + kind, subject: 'Residential deck, City of Winnipeg', author: st.project.drawnBy || 'Carpenter Johnny', creator: 'Deck Planner v1.4.2' });
     try { doc.viewerPreferences({ PrintScaling: 'None', FitWindow: true }); } catch (e) { /* older viewers ignore it */ }
     if (!(opts && opts.print)) doc.save(filename);
     return doc;
@@ -257,7 +277,7 @@
 
   let tt; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 4200); }
 
-  window.DeckPlanApp = { get state() { return st; }, get model() { return model; }, get sheets() { return sheets; }, render, changed: () => { fillForm(); render(); }, exportAll, pdf, set: (k, v) => { set(k, v); fillForm(); render(); } };
+  window.DeckPlanApp = { get state() { return st; }, get model() { return model; }, get sheets() { return sheets; }, render, changed: () => { syncDoor(); fillForm(); render(); }, exportAll, pdf, set: (k, v) => { set(k, v); fillForm(); render(); } };
   if (IS_PREVIEW) $('#pvBadge').hidden = false;
   if (DP.outlineUI) DP.outlineUI.init();
   fillForm(); render();

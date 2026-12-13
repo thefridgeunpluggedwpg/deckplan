@@ -12,6 +12,13 @@ A static web app (HTML/JS, no backend, works offline). You enter a deck design a
 
 Each sheet has a border and a title block (Carpenter Johnny, project, address, legal description, owner, revision table, general notes, drawn by / checked / date / scale, sheet title and number such as "1 OF 5").
 
+## New in v1.4.2 (13 Dec 2026)
+
+- **Back wall is now a four-point blueprint grid, always on.** The "House shape" Straight / Draw menu is gone. The grid opens with four labelled points already on one straight line on the back wall: House L, Door L, Door R, House R. Leave them in line and the back is straight; the line itself defines the house width, where the door sits and how wide it is.
+- Live dimensions under the wall: House L to Door L, door width, Door R to House R, and the whole house width. Drag a door diamond to move or resize the door (6" snap), drag House L / House R to resize the house, or tap a point and type its X (number keypad on phones).
+- Not straight? Double-tap above or below the back wall to add a step on the same grid; the stepped wall shows IN / OUT tags on each jog and the sheets follow it. The X icon returns to the straight four points.
+- The door is saved on the Openings list entry (with its distance from the house's left edge), so moving the deck's offset never moves the door on the house. Old projects (plain rectangle or "Draw the outline") open unchanged and all sample sheets are byte-identical to v1.4.1.
+
 ## New in v1.4.1 (12 Dec 2026)
 
 - **Simpler outline editor.** Double-tap (double-click) on empty grid adds a dot; a single tap never adds one. Dots join in order and the outline closes back to the first dot. Tap a dot to select it, then drag it (6" snap); the two neighbouring dots follow so walls stay square.

@@ -14,6 +14,8 @@
   OL.fmtLen = fmtLen;
 
   OL.defaultOutline = () => ({ mode: 'rect', segs: [] });
+  /* feet -> a length string every field can read back (negative values fall back to plain decimal feet) */
+  OL.ftStr = (ft) => (ft >= 0 ? DP.fmt(ft, 16) : String(+ft.toFixed(4)));
 
   /* segs -> { pts, closed } or null when a length cannot be read. pts has no duplicate end point. */
   OL.pointsFromSegs = function (segs) {

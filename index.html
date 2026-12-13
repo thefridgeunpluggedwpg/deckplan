@@ -6,7 +6,7 @@
 <title>Deck Planner — deck permit drawings</title>
 <meta name="description" content="Enter a deck design and get City of Winnipeg permit-style blueprint drawings: site plan, overhead plan and side elevation. Estimate copies are watermarked; a final paid copy is clean.">
 <meta name="theme-color" content="#2b3036">
-<meta name="deckplan-version" content="1.4.1">
+<meta name="deckplan-version" content="1.4.2">
 <meta name="apple-mobile-web-app-title" content="Deck Planner">
 <meta name="application-name" content="Deck Planner">
 <link rel="manifest" href="manifest.webmanifest">
@@ -55,25 +55,14 @@
     </details>
 
 
-    <details open><summary>Lot &amp; house (site plan)</summary>
-      <p class="note">Setbacks on the site plan (a = sides, b = rear) are calculated from the lot, the house, and the deck's offset from the house's left corner. Leave a field blank only if you don't know it — it will be marked VERIFY.</p>
-      <label>Street name<input data-k="site.street"></label>
-      <div class="row2">
-        <label>Rear lane<select data-k="site.lane" data-type="bool"><option value="true">Yes</option><option value="false">No</option></select></label>
-        <label>Street side of lot faces (north)<select data-k="site.faces"><option>N</option><option>E</option><option>S</option><option>W</option></select></label>
-      </div>
-      <div class="row2">
-        <label>Lot width (frontage)<input data-k="site.lotW" data-len></label>
-        <label>Lot depth<input data-k="site.lotD" data-len></label>
-      </div>
-      <label>House shape<select id="olMode"><option value="rect">Simple rectangle</option><option value="draw">Draw the outline (jogs, bump-outs, cut-ins)</option></select></label>
+    <details open><summary>House back wall (blueprint grid)</summary>
       <div class="row2 rect-only">
         <label>House width<input data-k="site.houseW" data-len></label>
         <label>House depth<input data-k="site.houseD" data-len></label>
       </div>
-      <div id="olEditor" class="oled" hidden>
+      <div id="olEditor" class="oled">
         <div class="olhead">
-          <p class="note" id="olHint">Double-tap to add a point</p>
+          <p class="note olhint" id="olHint">Double-tap to add a point</p>
           <div class="olicons">
             <button type="button" class="olicon" id="olUndo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
             <button type="button" class="olicon" id="olDelPt" aria-label="Delete selected dot" title="Delete selected dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button>
@@ -100,6 +89,19 @@
             </div>
           </div>
         </div>
+      </div>
+    </details>
+
+    <details open><summary>Lot &amp; house (site plan)</summary>
+      <p class="note">Setbacks on the site plan (a = sides, b = rear) are calculated from the lot, the house, and the deck's offset from the house's left corner. Leave a field blank only if you don't know it — it will be marked VERIFY.</p>
+      <label>Street name<input data-k="site.street"></label>
+      <div class="row2">
+        <label>Rear lane<select data-k="site.lane" data-type="bool"><option value="true">Yes</option><option value="false">No</option></select></label>
+        <label>Street side of lot faces (north)<select data-k="site.faces"><option>N</option><option>E</option><option>S</option><option>W</option></select></label>
+      </div>
+      <div class="row2">
+        <label>Lot width (frontage)<input data-k="site.lotW" data-len></label>
+        <label>Lot depth<input data-k="site.lotD" data-len></label>
       </div>
       <div class="row2">
         <label>House to front line<input data-k="site.frontSB" data-len></label>
