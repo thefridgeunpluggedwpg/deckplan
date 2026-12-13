@@ -12,10 +12,20 @@ A static web app (HTML/JS, no backend, works offline). You enter a deck design a
 
 Each sheet has a border and a title block (Carpenter Johnny, project, address, legal description, owner, revision table, general notes, drawn by / checked / date / scale, sheet title and number such as "1 OF 5").
 
+## New in v1.5.0 (13 Dec 2026)
+
+- **Blueprint look.** The back-wall grid is a clean, single top-down blueprint plan: light background, fine light grid, thin navy linework, dimension lines with extension lines and diagonal ticks, and the bundled osifont drafting font. OUT corner tags are small muted blue tags and IN tags small muted orange tags. Points are white drafting circles with a navy outline (44 px touch area).
+- **Point names:** **Left corner**, **Door left**, **Door right**, **Right corner**. The two door points share one combined label, "Door left · Door right", centred over the door, so they never stack.
+- **Dimension lanes:** Left corner to Door left, the door width, and Door right to Right corner sit on one row; House width sits on a lower row.
+- **Every wall segment shows its own length**, including front cutout walls, outside the shape, and the lengths update live while dragging.
+- **Double-tap a wall to add a point, then drag to reshape.** A double-tap puts one point ON the nearest wall (snapped to 6"); the shape, area and every dimension stay the same. Dragging that point off its wall creates the step or jut, keeping walls square.
+- **Drag a wall** to move that whole segment perpendicular to itself (6" snap); neighbouring walls stay square and lengths update live.
+- **Standard doors.** New projects default to a 36" door. Dragging a door edge snaps the width to 32", 34", 36", 6' or 8' (no 5 ft doors). Quick buttons under the grid: 36" door, 6' slider, 8' slider. An old project with a non-standard width keeps it but shows a VERIFY note.
+
 ## New in v1.4.2 (13 Dec 2026)
 
-- **Back wall is now a four-point blueprint grid, always on.** The "House shape" Straight / Draw menu is gone. The grid opens with four labelled points already on one straight line on the back wall: House L, Door L, Door R, House R. Leave them in line and the back is straight; the line itself defines the house width, where the door sits and how wide it is.
-- Live dimensions under the wall: House L to Door L, door width, Door R to House R, and the whole house width. Drag a door diamond to move or resize the door (6" snap), drag House L / House R to resize the house, or tap a point and type its X (number keypad on phones).
+- **Back wall is now a four-point blueprint grid, always on.** The "House shape" Straight / Draw menu is gone. The grid opens with four labelled points already on one straight line on the back wall: Left corner, Door start, Door end, Right corner. Leave them in line and the back is straight; the line itself defines the house width, where the door sits and how wide it is.
+- Live dimensions under the wall: Left corner to Door start, door width, Door end to Right corner, and the whole house width. Drag a door diamond to move or resize the door (6" snap), drag Left corner / Right corner to resize the house, or tap a point and type its X (number keypad on phones).
 - Not straight? Double-tap above or below the back wall to add a step on the same grid; the stepped wall shows IN / OUT tags on each jog and the sheets follow it. The X icon returns to the straight four points.
 - The door is saved on the Openings list entry (with its distance from the house's left edge), so moving the deck's offset never moves the door on the house. Old projects (plain rectangle or "Draw the outline") open unchanged and all sample sheets are byte-identical to v1.4.1.
 

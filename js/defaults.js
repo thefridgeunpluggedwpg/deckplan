@@ -20,7 +20,7 @@
       deck: { attach: 'attached', L: "16'", W: "12'", H: "4'", offset: "10'", gap: "1'", shape: 'rect', extSide: 'right', extW: "8'", extD: "6'", raiseGrade: false, gradeRaise: '6"' },
       // doors / basement windows on the house wall behind the deck; "at" = from the deck's left end to the opening's left edge
       openings: [
-        { type: 'door', at: "5'", w: "6'", h: '6\'-8"', bedroom: false, label: 'PATIO DOOR' },
+        { type: 'door', at: "5'", w: "3'", h: '6\'-8"', bedroom: false, label: 'PATIO DOOR' },
         { type: 'window', at: "12'", w: "3'", h: "2'", bedroom: false, label: 'BASEMENT WINDOW' },
       ],
       framing: { joist: '2x8', spacing: 16, dir: 'perp', cant: "1'", beam: '3-2x8', post: '6x6', postMax: "8'", beamOH: "1'" },

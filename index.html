@@ -6,7 +6,7 @@
 <title>Deck Planner — deck permit drawings</title>
 <meta name="description" content="Enter a deck design and get City of Winnipeg permit-style blueprint drawings: site plan, overhead plan and side elevation. Estimate copies are watermarked; a final paid copy is clean.">
 <meta name="theme-color" content="#2b3036">
-<meta name="deckplan-version" content="1.4.2">
+<meta name="deckplan-version" content="1.5.0">
 <meta name="apple-mobile-web-app-title" content="Deck Planner">
 <meta name="application-name" content="Deck Planner">
 <link rel="manifest" href="manifest.webmanifest">
@@ -62,7 +62,7 @@
       </div>
       <div id="olEditor" class="oled">
         <div class="olhead">
-          <p class="note olhint" id="olHint">Double-tap to add a point</p>
+          <p class="note olhint" id="olHint">Double-tap a wall to add a point, then drag to reshape</p>
           <div class="olicons">
             <button type="button" class="olicon" id="olUndo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
             <button type="button" class="olicon" id="olDelPt" aria-label="Delete selected dot" title="Delete selected dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button>
@@ -75,6 +75,7 @@
             <svg id="olSvg" viewBox="0 0 340 300" role="img" aria-label="House outline grid"></svg>
             <div class="olzoom"><button type="button" id="olZoomIn" aria-label="Zoom in">+</button><button type="button" id="olZoomOut" aria-label="Zoom out">−</button><button type="button" id="olFit" aria-label="Recenter and fit the outline" title="Recenter"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
           </div>
+          <div id="olDoorSizes" class="oldoors" role="group" aria-label="Door size"><span class="oldoorslbl">Door size</span><button type="button" data-w="3" aria-pressed="false">36&Prime; door</button><button type="button" data-w="6" aria-pressed="false">6&prime; slider</button><button type="button" data-w="8" aria-pressed="false">8&prime; slider</button></div>
           <div id="olDim" class="oldim" hidden>
             <span class="oldimtitle" id="olDimTitle">Dot 1</span>
             <label>X <input id="olDimX" inputmode="none" autocomplete="off" aria-label="X distance from the previous dot"></label>
