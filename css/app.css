@@ -85,3 +85,86 @@ fieldset.opening legend{font-weight:600;font-size:.85rem;padding:0 4px}
 button.small{padding:4px 10px;font-size:.8rem;margin-top:6px}
 details.sub{margin-top:6px;border-top:1px dashed var(--line,#d6d3cf);padding-top:6px}
 details.sub>summary{font-size:.85rem}
+
+/* v1.4.0: app-wide native feel (no text selection / long-press menu / tap flash except inside inputs) + outline editor */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+.pvbadge{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--orange);color:#fff;font-size:10.5px;font-style:normal;font-weight:700;letter-spacing:.06em;vertical-align:middle}
+.oled{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:10px 0;background:#fafbfb}
+.olhead{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.olhead .note{margin:0;flex:1}
+.olhead button{min-height:44px;margin:0;flex:none}
+.oltools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.oltools button,.olhead button{min-height:44px;padding:6px 12px;font-size:13.5px;color:var(--graphite);border-color:#aeb4bb;background:#fff}
+.oltools button{margin:0}
+.oltools button.danger{color:var(--ng)}
+.oltools button[disabled]{opacity:.4}
+.olsnap{display:flex;align-items:center;gap:6px;margin:0 0 0 auto;font-size:13px}
+.olsnap select{width:auto;min-height:44px;margin:0}
+.olcanvas{position:relative;display:flex;flex-direction:column}
+#olSvg{display:block;width:100%;height:300px;background:#fff;border:1px solid #c3c8ce;border-radius:6px;touch-action:none;cursor:crosshair}
+.olzoom{display:flex;gap:6px;margin-top:6px;justify-content:flex-end}
+.olzoom button{width:56px;height:46px;min-height:46px;border-radius:8px;border:1px solid #aeb4bb;background:#fff;color:var(--graphite);font-size:22px;line-height:1;padding:0}
+.olzoom button#olFit{font-size:13px}
+#olSvg .g1{stroke:#e6e9ec;stroke-width:1}
+#olSvg .g10{stroke:#c9ced3;stroke-width:1}
+#olSvg .wall{stroke:var(--graphite);stroke-width:3.5;stroke-linecap:round}
+#olSvg .wall.hov{stroke:#e9753b;stroke-width:5}
+#olSvg .wall.on{stroke:var(--orange);stroke-width:5}
+#olSvg .fill{fill:#2b303608;stroke:none}
+#olSvg .pt{fill:#fff;stroke:var(--graphite);stroke-width:2}
+#olSvg .pt.hov{stroke:var(--orange);stroke-width:3}
+#olSvg .pt.on{fill:var(--orange);stroke:var(--orange)}
+#olSvg .pt.first{fill:#e4f3ea;stroke:var(--ok);stroke-width:3}
+#olSvg .ghost{stroke:var(--orange);stroke-width:2;stroke-dasharray:5 4;opacity:.8}
+#olSvg .ghostpt{fill:none;stroke:var(--orange);stroke-width:2}
+#olSvg .dimt{font:12px var(--font);fill:#444;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}
+#olSvg .dimt.on{fill:var(--orange);font-weight:700}
+#olSvg .lab{font:10.5px var(--font);fill:#8a929a;letter-spacing:.05em;pointer-events:none}
+#olSvg .hint{font:14px var(--font);fill:#7a828b;pointer-events:none}
+.ol-warn{color:var(--ng)}
+.olsegs{display:grid;gap:6px;margin:6px 0}
+.olrow{display:grid;grid-template-columns:24px 96px 1fr;align-items:center;gap:6px;padding:2px 4px;border-radius:6px}
+.olrow.on{background:#c2410c14}
+.olrow input{margin:0;min-height:46px;font-size:17px}
+.olno{font-size:12px;color:var(--steel);text-align:center}
+.oldir{font-size:13.5px}
+.olkeys-touch{display:none}
+@media (pointer:coarse){.olkeys-fine{display:none}.olkeys-touch{display:block}}
+/* big canvas: full screen on a phone (canvas on top, walls below), canvas left + wall list right on a wide screen */
+body.ol-open{overflow:hidden}
+.oled.big{position:fixed;inset:0;z-index:30;margin:0;border:0;border-radius:0;background:#fff;display:flex;flex-direction:column;overflow:auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.oled.big .olbody{flex:1;display:flex;flex-direction:column;min-height:0;gap:8px}
+.oled.big .olcanvas{flex:none;height:46vh;min-height:260px}
+.oled.big #olSvg{height:100%;flex:1;min-height:0}
+@media (min-width:900px){
+  .oled.big{padding:14px 20px}
+  .oled.big .olbody{flex-direction:row;gap:18px}
+  .oled.big .olcanvas{flex:1;height:auto;min-height:0}
+  .oled.big .olside{width:380px;overflow:auto;flex:none}
+}
+/* length keypad (touch) */
+body.kp-open .oled{padding-bottom:330px}
+.olkp{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#eceff1;border-top:1px solid #b9bfc5;padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0003}
+.olkphead{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px 6px}
+.olkphead b{font-size:13px;color:var(--steel);flex:none}
+.kpval{font:600 22px var(--font);min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--graphite)}
+.kpparsed{font-size:12.5px;color:var(--steel);flex:none}
+.kpclr{min-height:44px;border:1px solid #aeb4bb;background:#fff;border-radius:8px;padding:0 12px;font-size:14px}
+.olkpgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.olkpgrid button{min-height:52px;font-size:21px;border:1px solid #b6bcc2;background:#fff;border-radius:8px;color:var(--graphite);padding:0;touch-action:manipulation}
+.olkpgrid button:active{background:#dde1e5}
+.olkpgrid button[data-k=space],.olkpgrid button[data-k=prev],.olkpgrid button[data-k=next]{font-size:15px}
+.olkpgrid button.kpdone{background:var(--orange);border-color:var(--orange);color:#fff;font-size:17px;font-weight:600}
+/* printing the page itself (Ctrl+P): just the sheet on screen, landscape, with a safe margin. The Print button builds a true-scale PDF instead. */
+@page{size:landscape;margin:0.3in}
+@media print{
+  html,body{height:auto;background:#fff}
+  .bar,.switch,.inputs,.sheetbar,.checks,.toast,.oled{display:none!important}
+  .layout{display:block}
+  body[data-pane=inputs] .sheets{display:flex!important}
+  .paper{padding:0;overflow:visible}
+  .paper svg{width:100%;max-width:none;box-shadow:none}
+}
+.olzl{margin:0 auto 0 0;align-self:center}
+.oled.big .olcanvas{display:flex}

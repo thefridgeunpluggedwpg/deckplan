@@ -159,11 +159,39 @@
     }
     // house
     const hr = rectS(m.hLeft, m.hFront, m.hW, m.hD);
-    sv.hatch(hr[0], hr[1], hr[2], hr[3], 5, LW.hair);
-    sv.rect(hr[0], hr[1], hr[2], hr[3], LW.h);
+    const HS = m.house;
+    if (!HS) { sv.hatch(hr[0], hr[1], hr[2], hr[3], 5, LW.hair); sv.rect(hr[0], hr[1], hr[2], hr[3], LW.h); }
+    else sv.pl(HS.ol.pts.map(([x, y]) => P(m.hLeft + x, m.hFront + y)).concat([P(m.hLeft + HS.ol.pts[0][0], m.hFront + HS.ol.pts[0][1])]), LW.h);
     const hc = [hr[0] + hr[2] / 2, hr[1] + hr[3] / 2];
     const hbw = Math.max(DP.textW('EXISTING DWELLING', 9, true), DP.textW(fmt(m.hW) + ' × ' + fmt(m.hD), 8)) + 10;
-    if (m.openings.length) { const room = (land ? hr[2] : hr[3]) - 34; const k = Math.max(0, Math.min(17, (land ? hr[2] : hr[3]) / 2 - hbw / 2 - 2)); if (room > hbw) { if (land) hc[0] -= k; else hc[1] += k; } }
+    if (HS) {
+      // label box at the point nearest the middle where it sits inside the outline; wall lengths along each wall where they fit
+      const inv = (q) => (land ? [(q[1] - oy) / s, (q[0] - ox) / s] : [m.lotW - (q[0] - ox) / s, (q[1] - oy) / s]);
+      const insideBox = (c) => [[-hbw / 2, -16], [hbw / 2, -16], [-hbw / 2, 15], [hbw / 2, 15], [0, 0]].every(([dx0, dy0]) => { const w0 = inv([c[0] + dx0, c[1] + dy0]); return DP.OL.inside(HS.ol.pts, w0[0] - m.hLeft, w0[1] - m.hFront); });
+      let best = null;
+      for (let gx = 0; gx <= HS.ol.w; gx += 0.5) for (let gy = 0; gy <= HS.ol.h; gy += 0.5) {
+        const c = P(m.hLeft + gx, m.hFront + gy);
+        if (!insideBox(c)) continue;
+        const dd = Math.hypot(c[0] - hc[0], c[1] - hc[1]);
+        if (!best || dd < best.dd) best = { c, dd };
+      }
+      if (best) { hc[0] = best.c[0]; hc[1] = best.c[1]; }
+      HS.ol.edges.forEach((e) => {
+        const a = P(m.hLeft + e.a[0], m.hFront + e.a[1]), b = P(m.hLeft + e.b[0], m.hFront + e.b[1]);
+        const txt = fmt(e.len), tw = DP.textW(txt, 7) + 6, plen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (plen < tw + 4) return;
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const o2 = P(m.hLeft + e.a[0] - e.nx * 0.1, m.hFront + e.a[1] - e.ny * 0.1), o1 = P(m.hLeft + e.a[0], m.hFront + e.a[1]);
+        const iv = [o2[0] - o1[0], o2[1] - o1[1]], il = Math.hypot(iv[0], iv[1]) || 1, ui = [iv[0] / il, iv[1] / il];
+        const vertP = Math.abs(b[0] - a[0]) < 0.01;
+        const tx = vertP ? mid[0] + (ui[0] < 0 ? -3 : 9) : mid[0], ty = vertP ? mid[1] : mid[1] + (ui[1] < 0 ? -3 : 9);
+        const bx0 = hc[0] - hbw / 2 - 2, bx1 = hc[0] + hbw / 2 + 2, by0 = hc[1] - 18, by1 = hc[1] + 17;
+        const tb = vertP ? [tx - 9, mid[1] - tw / 2, tx + 3, mid[1] + tw / 2] : [mid[0] - tw / 2, ty - 9, mid[0] + tw / 2, ty + 3];
+        if (tb[2] > bx0 && tb[0] < bx1 && tb[3] > by0 && tb[1] < by1) return;
+        sv.text(tx, ty, txt, { size: 7, anchor: 'middle', rot: vertP ? -90 : 0 });
+      });
+    }
+    if (m.openings.length && !HS) { const room = (land ? hr[2] : hr[3]) - 34; const k = Math.max(0, Math.min(17, (land ? hr[2] : hr[3]) / 2 - hbw / 2 - 2)); if (room > hbw) { if (land) hc[0] -= k; else hc[1] += k; } }
     sv.rect(hc[0] - hbw / 2, hc[1] - 16, hbw, 31, LW.t, { fill: '#fff' });
     sv.text(hc[0], hc[1] - 4, 'EXISTING DWELLING', { size: 9, bold: true, anchor: 'middle' });
     sv.text(hc[0], hc[1] + 9, fmt(m.hW) + ' × ' + fmt(m.hD), { size: 8, anchor: 'middle' });
@@ -303,7 +331,8 @@
       'NO HOT TUB / SPA PROPOSED ON THIS DECK.',
     ];
     if (m.raiseOn) notes.splice(4, 0, DP.gradeRaiseNote(m), ('EXISTING GRADE AND PROPOSED FINISHED GRADE ARE SHOWN ON ' + (function () { const bits = []; if (DP.sheetOn('A2') && DP.sheetOn('A3')) bits.push('THE ELEVATIONS'); else if (DP.sheetOn('A3')) bits.push('THE SIDE ELEVATION (A3)'); else if (DP.sheetOn('A2')) bits.push('THE FRONT ELEVATION (A2)'); if (DP.sheetOn('A4')) bits.push('THE SECTION (A4)'); return (bits.join(' AND ') || 'THE DRAWINGS') + '. PILE EMBEDMENT IS MEASURED FROM EXISTING UNDISTURBED GRADE.'; })()));
-    const lotA = m.lotW * m.lotD, houseA = m.hW * m.hD;
+    if (HS) notes.splice(3, 0, 'DWELLING OUTLINE (WALLS IN ORDER AS DRAWN, FROM OWNER / SITE MEASURE, VERIFY ON SITE): ' + DP.OL.describe(HS.ol).join(', ') + '. SETBACKS ARE MEASURED FROM THE OUTERMOST WALLS (OVERALL ' + fmt(m.hW) + ' × ' + fmt(m.hD) + '). JOG DIMENSIONS ARE ON THE OVERHEAD PLAN.');
+    const lotA = m.lotW * m.lotD, houseA = HS ? HS.ol.area : m.hW * m.hD;
     const data = [['LOT AREA', Math.round(lotA) + ' SQ.FT (' + (lotA * 0.0929).toFixed(1) + ' M²)'], ['DWELLING FOOTPRINT', Math.round(houseA) + ' SQ.FT'], ['PROPOSED DECK', Math.round(m.area) + ' SQ.FT (' + (m.area * 0.0929).toFixed(1) + ' M²)'], ...(m.landing ? [['STAIR LANDING', Math.round(m.landingArea) + ' SQ.FT AT +' + fmt(m.landing.H)]] : []), ['DECK HEIGHT', m.raiseOn ? fmt(m.Hexist) + ' EXIST. / ' + fmt(m.Hfin) + ' FIN.' : fmt(m.H) + ' (' + DP.mm(m.H) + ' MM)'], ['REAR YARD AFTER DECK', fmt(m.rearD) + ' (' + (m.rearD * 0.3048).toFixed(2) + ' M)']];
     const dataBlock = (cx, ny, w) => {
       sv.text(cx, ny, 'Site data', { size: TS.head, bold: true }); sv.line(cx, ny + 3, cx + DP.textW('SITE DATA', TS.head, true), ny + 3, LW.m); ny += 16;

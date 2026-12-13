@@ -89,7 +89,15 @@
     const gapH = m.attached ? 0 : DP.parseLen(st.deck.gap) || 1;
     const multi = m.zones.length > 1;
     const leftChain = multi && m.perp && m.zones[0].Wy !== m.zones[m.zones.length - 1].Wy;
-    const ext = { x0: E.x0 - 1.5, x1: E.x1 + 1.5, y0: -gapH - 3.2, y1: E.y1 + 1 };
+    // drawn house outline (v1.4.0): deck coords = house coords shifted so the deck's back-left corner is 0,0
+    const HS = m.house;
+    let hsPts = null, minYs = 0, maxYs = 0;
+    if (HS) {
+      hsPts = HS.ol.pts.map(([x, y]) => [x - HS.dOff, y - HS.yShift]);
+      const inWin = HS.ol.edges.filter((e) => e.face === 'rear' && Math.min(e.to, HS.dOff + m.L + 1.2) - Math.max(e.from, HS.dOff - 1.2) > 1e-6).map((e) => e.pos - HS.yShift);
+      minYs = inWin.length ? Math.min(...inWin) : -gapH; maxYs = inWin.length ? Math.max(...inWin) : -gapH;
+    }
+    const ext = { x0: E.x0 - 1.5, x1: E.x1 + 1.5, y0: HS ? Math.min(minYs, -gapH) - 5.2 : -gapH - 3.2, y1: E.y1 + 1 + (HS && maxYs > 0 ? maxYs : 0) };
     const LEFT = 196 + (leftChain ? 55 : 0), RIGHT = 74;
     const nRowsBelow = 2 + (st0 && st0.side === 'front' ? 1 : 0) + (multi ? 1 : 0);
     const [scaleLbl, s] = DP.pickScale(ext.x1 - ext.x0, ext.y1 - ext.y0, R.w - LEFT - RIGHT, R.h - 80 - nRowsBelow * 24);
@@ -103,9 +111,33 @@
     // house wall with openings
     const wallT = 0.75;
     const hw0 = P(-1.2, -gapH - wallT), hw1 = P(m.L + 1.2, -gapH);
-    sv.hatch(hw0[0], hw0[1], hw1[0] - hw0[0], hw1[1] - hw0[1], 3.5, LW.hair);
-    sv.line(hw0[0], hw1[1], hw1[0], hw1[1], LW.xh); sv.line(hw0[0], hw0[1], hw1[0], hw0[1], LW.h);
-    sv.breakLine(hw0[0], hw0[1] - 4, hw0[0], hw1[1] + 4); sv.breakLine(hw1[0], hw0[1] - 4, hw1[0], hw1[1] + 4);
+    const yWallPt = HS ? P(0, minYs)[1] : 0;
+    const hsTopFt = 5.0, hsYtop = minYs - hsTopFt + 0.2, hsYbot = Math.max(0.3, maxYs + 0.5), hsX0 = -1.2, hsX1 = m.L + 1.2;
+    if (!HS) {
+      sv.hatch(hw0[0], hw0[1], hw1[0] - hw0[0], hw1[1] - hw0[1], 3.5, LW.hair);
+      sv.line(hw0[0], hw1[1], hw1[0], hw1[1], LW.xh); sv.line(hw0[0], hw0[1], hw1[0], hw0[1], LW.h);
+      sv.breakLine(hw0[0], hw0[1] - 4, hw0[0], hw1[1] + 4); sv.breakLine(hw1[0], hw0[1] - 4, hw1[0], hw1[1] + 4);
+    } else {
+      // house outline as plain heavy lines, clipped to the window around the deck; zig breaks where a wall carries on
+      const n = hsPts.length;
+      for (let i = 0; i < n; i++) {
+        const a = hsPts[i], b = hsPts[(i + 1) % n];
+        if (Math.abs(a[1] - b[1]) < 1e-9) { // horizontal
+          const y = a[1]; if (y < hsYtop - 1e-9 || y > hsYbot + 1e-9) continue;
+          const lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]), c0 = Math.max(lo, hsX0), c1 = Math.min(hi, hsX1);
+          if (c1 - c0 < 1e-6) continue;
+          const p0 = P(c0, y), p1 = P(c1, y); sv.line(p0[0], p0[1], p1[0], p1[1], LW.xh);
+          if (lo < hsX0 - 1e-9) sv.breakLine(p0[0], p0[1] - 6, p0[0], p0[1] + 6);
+          if (hi > hsX1 + 1e-9) sv.breakLine(p1[0], p1[1] - 6, p1[0], p1[1] + 6);
+        } else { // vertical
+          const x = a[0]; if (x < hsX0 - 1e-9 || x > hsX1 + 1e-9) continue;
+          const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]), c0 = Math.max(lo, hsYtop), c1 = Math.min(hi, hsYbot);
+          if (c1 - c0 < 1e-6) continue;
+          const p0 = P(x, c0), p1 = P(x, c1); sv.line(p0[0], p0[1], p1[0], p1[1], LW.xh);
+          if (lo < hsYtop - 1e-9) sv.breakLine(p0[0] - 6, p0[1], p0[0] + 6, p0[1]);
+        }
+      }
+    }
     const tags = [];
     m.openings.forEach((o) => {
       const a = P(o.at, -gapH - wallT), b = P(o.at + o.w, -gapH);
@@ -126,7 +158,7 @@
     const tw0 = DP.textW(houseTxt, 10, true);
     const cands = [0.2, 0.5, 0.8, 0.05, 0.95].map((k) => hw0[0] + 10 + (hw1[0] - hw0[0] - 20 - tw0) * k);
     const hx = cands.find((x) => tags.every((t2) => t2 < x - 12 || t2 > x + tw0 + 12)) || cands[0];
-    sv.text(hx, hw0[1] - 7, houseTxt, { size: 10, bold: true });
+    sv.text(hx, HS ? yWallPt - 58 : hw0[1] - 7, houseTxt, { size: 10, bold: true });
     // zones (deck + landing): joists, rims / ledger, beams
     const allZ = m.zones.concat(m.landing ? [m.landing] : []);
     allZ.forEach((z) => {
@@ -136,7 +168,11 @@
         sv.line(a[0], a[1], b[0], b[1], LW.t); sv.line(c[0], c[1], d[0], d[1], LW.t);
       });
       zRect(z, 0, z.S - t, z.R, t, LW.m);
-      zRect(z, 0, 0, z.R, t, z.useLedger ? LW.h : LW.m);
+      if (HS && z.useLedger && z.perp && z.y0 === 0) {
+        const za = z.x0, zb = z.x0 + z.Lx;
+        HS.contact.touch.forEach(([a, b]) => { const u0 = Math.max(a, za) - za, u1 = Math.min(b, zb) - za; if (u1 - u0 > 1e-6) zRect(z, u0, 0, u1 - u0, t, LW.h); });
+        HS.contact.gaps.forEach(([a, b]) => { const u0 = Math.max(a, za) - za, u1 = Math.min(b, zb) - za; if (u1 - u0 > 1e-6) zRect(z, u0, 0, u1 - u0, t, LW.m, { dash: DASH.hidden }); });
+      } else zRect(z, 0, 0, z.R, t, z.useLedger ? LW.h : LW.m);
       z.beamsV.forEach((v) => zRect(z, 0, v - m.beam.wIn / 24, z.R, m.beam.wIn / 12, LW.m, { dash: DASH.hidden }));
     });
     // deck outline (heavy)
@@ -255,8 +291,32 @@
       if (multi) { const xz = uniq([0, m.L, m.shape.x, m.shape.x + m.shape.w]); const pz = xz.map(below); row += 24; sv.chain(pz, 'x', row, xz.slice(1).map((x, i) => fmt(x - xz[i]))); }
       { const pa = below(0), pb = below(m.L); row += 24; sv.dimAt(pa, pb, 'x', row, fmt(m.L)); }
     }
-    // CALLOUTS (left column)
     const left = [];
+    if (HS) {
+      const clipTopPt = P(0, hsYtop)[1];
+      const atChain = Math.max(yWallPt - 34, clipTopPt + 22);
+      // wall pieces across the deck span (ledger length on each piece)
+      const bx = [0, m.L];
+      hsPts.forEach((p0, i) => { const p1 = hsPts[(i + 1) % hsPts.length]; if (Math.abs(p0[0] - p1[0]) < 1e-9 && p0[0] > 0.05 && p0[0] < m.L - 0.05 && Math.max(p0[1], p1[1]) > hsYtop && Math.min(p0[1], p1[1]) < hsYbot) bx.push(p0[0]); });
+      const bxs = uniq(bx);
+      if (bxs.length > 2) sv.chain(bxs.map((x) => [P(x, 0)[0], atChain + 3]), 'x', atChain, bxs.slice(1).map((x, i) => fmt(x - bxs[i])));
+      // jog depths: every wall running back and forth inside the window, dimensioned on the house side
+      const nHS = hsPts.length;
+      hsPts.forEach((p0, i) => {
+        const p1 = hsPts[(i + 1) % nHS]; if (Math.abs(p0[0] - p1[0]) > 1e-9) return;
+        const x = p0[0]; if (x < hsX0 || x > hsX1) return;
+        const ya = Math.min(p0[1], p1[1]), yb2 = Math.max(p0[1], p1[1]);
+        if (ya < hsYtop + 0.05 || yb2 > hsYbot + 0.05 || yb2 - ya < 0.05) return;
+        const e = HS.ol.edges[i];
+        const at = P(x, 0)[0] - e.nx * 15;
+        sv.dimAt(P(x, ya), P(x, yb2), 'y', at, fmt(yb2 - ya));
+      });
+      if (HS.contact.gaps.length) {
+        const g0 = HS.contact.gaps[0], q = P((g0[0] + g0[1]) / 2, t / 2);
+        left.push({ x: q[0], y: q[1], lines: ['LEDGER CROSSES A WALL JOG -', 'VERIFY ATTACHMENT AT JOG'] });
+      }
+    }
+    // CALLOUTS (left column)
     const z0 = m.zones[0];
     const beamV = z0.beamsV[z0.beamsV.length - 1];
     const bp = PX(z0.toXY(Math.min(z0.R * 0.15 + 0.3, z0.R - 0.3), beamV));
@@ -327,6 +387,10 @@
     if (multi) notes.push('L-SHAPED DECK FRAMED AS ' + m.zones.length + ' ZONES, EACH SIZED TO CITY TABLES 2 AND 3; DOUBLE JOIST/RIM AT THE JOINT, THROUGH-BOLTED (VERIFY).');
     if (m.landing) notes.push('STAIR LANDING FRAMED AS A SEPARATE PLATFORM ON ITS OWN POSTS AND FOOTINGS (F2); LANDING LENGTH TO BE CONFIRMED (VERIFY).');
     if (st0 && st0.footings && st0.footings.length) notes.push('STAIR FOOT PILES (' + (m.landing ? 'F3' : 'F2') + '): ' + st0.footings.length + ' PILES UNDER THE STAIR FOOT. TWO PILES WHEN THE STAIR IS ABOUT 4\'-0" WIDE; THREE WHEN LARGER (CUTOFF TO BE CONFIRMED, VERIFY).');
+    if (HS) {
+      notes.unshift('EXISTING HOUSE OUTLINE (FROM OWNER / SITE MEASURE, VERIFY ON SITE), WALLS IN ORDER AS DRAWN: ' + DP.OL.describe(HS.ol).join(', ') + '. OVERALL ' + fmt(HS.ol.w) + ' × ' + fmt(HS.ol.h) + '. JOGS IN THE REAR WALL ARE DIMENSIONED ON THIS SHEET.');
+      if (HS.contact.gaps.length) notes.push('LEDGER CROSSES A JOG IN THE HOUSE WALL: VERIFY ATTACHMENT, FLASHING AND BLOCKING AT EACH JOG BEFORE FRAMING (VERIFY).');
+    }
     notes.push('DECKING: ' + (st.decking.name || 'DECK BOARDS') + ', RUNS PERPENDICULAR TO JOISTS, FASTENED PER MANUFACTURER.', 'ALL CONNECTORS AND FASTENERS HOT-DIP GALVANIZED OR STAINLESS, RATED FOR P.T. LUMBER.', 'SCHEDULE CITY INSPECTION BEFORE COVERING ANY WORK.');
     if (st.found.engineered) notes.push('FOUNDATION DESIGNED BY AN ENGINEER: SEALED DESIGN TO BE SUBMITTED WITH THE PERMIT APPLICATION.');
     if (st.project.notes) notes.push(st.project.notes);

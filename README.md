@@ -12,6 +12,16 @@ A static web app (HTML/JS, no backend, works offline). You enter a deck design a
 
 Each sheet has a border and a title block (Carpenter Johnny, project, address, legal description, owner, revision table, general notes, drawn by / checked / date / scale, sheet title and number such as "1 OF 5").
 
+## New in v1.4.0 (PREVIEW, 12 Dec 2026)
+
+- **House outline draw grid.** House shape = "Simple rectangle" (default, old projects load unchanged) or "Draw the outline". Click or tap to add corners (6" snap), click or tap a wall to type its length (any format the app already reads), Undo, Delete point, Clear, Bump-out / Cut-in helpers, zoom +/-/Fit, pinch and wheel zoom. Typed lengths always win over where the drawing snapped.
+- Desktop: hover highlight, ghost line, Enter closes, Esc deselects, Delete/Backspace removes a corner, Ctrl+Z undo, big canvas on wide screens. Phone: 44px+ targets, on-screen numeric keypad, full-screen canvas.
+- The outline is drawn as plain line work with a dimension on every wall/jog on A0 (site plan: setbacks measured from the outermost walls) and A1 (overhead plan). The deck attaches to the wall it touches most; ledger is solid where it touches the wall and dashed across gaps; a ledger crossing a jog is flagged VERIFY.
+- Printing: new Print button opens the PDF in a new tab. Tabloid (11x17) is about 99.5% scale, letter is a reduced print (about 64%). Safe margin at least 0.25", no line thinner than 0.3 pt.
+- PREVIEW isolation: when served from a path containing "preview" the app uses its own cache (deckplan-preview-*) and its own saved-project key, so it never touches the live app's data. Promote by copying these files into the live repo (see report).
+- Not in this version: 45-degree walls, jogs on the A3 side elevation, dragging corners.
+- Sample: `demo/sample-bumped-back-wall.deckplan.json`.
+
 ## New in v1.3.5 (17 Nov 2026)
 
 - **PROPRIETARY INFORMATION on estimate copies.** The anti-theft watermark now includes the words "PROPRIETARY INFORMATION" in every diagonal tile stamp (`PROPRIETARY INFORMATION - ESTIMATE COPY - NOT FOR CONSTRUCTION - CARPENTER JOHNNY`, plus the project address and date) and as a large faded band through the big logo, on top of the linework, included in the flattened raster. Final paid copies stay clean, with no watermark.

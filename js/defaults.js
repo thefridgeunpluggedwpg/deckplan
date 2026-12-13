@@ -14,7 +14,7 @@
       },
       site: {
         street: 'SAMPLE STREET', lane: true, laneName: 'REAR LANE', faces: 'N', lotW: "50'", lotD: "120'",
-        houseW: "36'", houseD: "30'", frontSB: "25'", leftSB: "7'", sideReq: '', overhead: false, overheadNote: '',
+        houseW: "36'", houseD: "30'", outline: { mode: 'rect', segs: [] }, frontSB: "25'", leftSB: "7'", sideReq: '', overhead: false, overheadNote: '',
         garage: { on: true, w: "22'", d: "22'", rear: "3'", right: "3'" }, dimSource: '',
       },
       deck: { attach: 'attached', L: "16'", W: "12'", H: "4'", offset: "10'", gap: "1'", shape: 'rect', extSide: 'right', extW: "8'", extD: "6'", raiseGrade: false, gradeRaise: '6"' },

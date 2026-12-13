@@ -6,7 +6,7 @@
 <title>Deck Planner — deck permit drawings</title>
 <meta name="description" content="Enter a deck design and get City of Winnipeg permit-style blueprint drawings: site plan, overhead plan and side elevation. Estimate copies are watermarked; a final paid copy is clean.">
 <meta name="theme-color" content="#2b3036">
-<meta name="deckplan-version" content="1.3.6">
+<meta name="deckplan-version" content="1.4.0">
 <meta name="apple-mobile-web-app-title" content="Deck Planner">
 <meta name="application-name" content="Deck Planner">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,11 +17,12 @@
 <header class="bar">
   <div class="brand">
     <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="1" y="1" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 22h22M5 26h22M9 22V12M23 22V12M5 12h22" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 12 16 5l11 7" stroke="#e8590c" stroke-width="2" fill="none"/></svg>
-    <div><strong>Deck Planner</strong><span id="hdrAddr">Permit drawings</span></div>
+    <div><strong>Deck Planner<em class="pvbadge" id="pvBadge" hidden>PREVIEW</em></strong><span id="hdrAddr">Permit drawings</span></div>
   </div>
   <div class="actions">
     <button class="ghost" id="btnOpen" title="Open a saved project file">Open</button>
     <button class="ghost" id="btnSave" title="Download this project as a file">Save</button>
+    <button class="ghost" id="btnPrint" title="Build the PDF and open it to print">Print</button>
     <button class="primary" id="btnPdf" title="Export a watermarked estimate copy or a clean final copy">Export estimate PDF</button>
   </div>
   <input type="file" id="fileOpen" accept=".json,application/json" hidden>
@@ -65,9 +66,47 @@
         <label>Lot width (frontage)<input data-k="site.lotW" data-len></label>
         <label>Lot depth<input data-k="site.lotD" data-len></label>
       </div>
-      <div class="row2">
+      <label>House shape<select id="olMode"><option value="rect">Simple rectangle</option><option value="draw">Draw the outline (jogs, bump-outs, cut-ins)</option></select></label>
+      <div class="row2 rect-only">
         <label>House width<input data-k="site.houseW" data-len></label>
         <label>House depth<input data-k="site.houseD" data-len></label>
+      </div>
+      <div id="olEditor" class="oled" hidden>
+        <div class="olhead"><p class="note" id="olReadout"></p><button type="button" class="ghost small" id="olExpand">Bigger canvas</button></div>
+        <div class="oltools">
+          <button type="button" class="ghost small" id="olUndo">Undo</button>
+          <button type="button" class="ghost small" id="olDelPt">Delete point</button>
+          <button type="button" class="ghost small danger" id="olClear">Clear</button>
+          <button type="button" class="ghost small" id="olRect">Start from rectangle</button>
+        </div>
+        <div class="olbody">
+          <div class="olcanvas">
+            <svg id="olSvg" viewBox="0 0 340 300" role="img" aria-label="House outline grid"></svg>
+            <div class="olzoom"><span class="note olzl">Zoom</span><button type="button" id="olZoomIn" aria-label="Zoom in">+</button><button type="button" id="olZoomOut" aria-label="Zoom out">−</button><button type="button" id="olFit" aria-label="Fit the outline">Fit</button></div>
+          </div>
+          <div class="olside">
+            <p class="note" id="olMsg"></p>
+            <div class="oltools">
+              <button type="button" class="ghost small" id="olBump">Bump-out on selected wall</button>
+              <button type="button" class="ghost small" id="olCut">Cut-in on selected wall</button>
+              <label class="olsnap">Snap<select id="olSnap"><option value="0.5">6"</option><option value="1">1'</option><option value="2">2'</option></select></label>
+            </div>
+            <div id="olSegs" class="olsegs"></div>
+            <p class="note">Walls run in the order you drew them. Right = along the street side, Back = toward the rear lane. Typed lengths always win over where a tap landed; the last wall in each direction follows from closing the shape.</p>
+            <p class="note olkeys-fine"><b>Mouse:</b> click to add a corner, click a wall to type its length, scroll to zoom, drag to move. <b>Keys:</b> Enter closes the shape, Esc deselects, Delete removes the selected corner, Ctrl+Z undoes.</p>
+            <p class="note olkeys-touch"><b>Touch:</b> tap to add a corner, tap a wall to type its length on the keypad, pinch or use + / − to zoom, drag to move.</p>
+          </div>
+        </div>
+        <div id="olKeypad" class="olkp" hidden aria-label="Length keypad">
+          <div class="olkphead"><b id="olKpTitle"></b><span id="olKpVal" class="kpval"></span><span id="olKpParsed" class="kpparsed"></span><button type="button" data-k="clear" class="kpclr">Clear</button></div>
+          <div class="olkpgrid">
+            <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="back" aria-label="Backspace">⌫</button>
+            <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="'" aria-label="feet">'</button>
+            <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k='"' aria-label="inches">"</button>
+            <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="-">-</button><button type="button" data-k="/">/</button>
+            <button type="button" data-k="space">space</button><button type="button" data-k="prev">‹ Prev</button><button type="button" data-k="next">Next ›</button><button type="button" data-k="done" class="kpdone">Done</button>
+          </div>
+        </div>
       </div>
       <div class="row2">
         <label>House to front line<input data-k="site.frontSB" data-len></label>
@@ -201,7 +240,8 @@
         <option value="final">Final paid copy (clean)</option>
       </select></label>
       <p class="note">Estimate copies have a heavy anti-theft watermark across every sheet (including the title block) and are flattened so the mark cannot be removed. A final paid copy is a clean vector PDF with no watermark. Customers who need a clean set pay Johnny for the final copy.</p>
-      <label>Paper<select data-k="out.paper"><option value="tabloid">11×17 (Tabloid), full scale</option><option value="letter">8.5×11 (Letter), reduced</option></select></label>
+      <label>Paper<select data-k="out.paper"><option value="tabloid">11×17 (Tabloid), true scale</option><option value="letter">8.5×11 (Letter), reduced to 64%</option></select></label>
+      <p class="note">Printing: press <b>Print</b> (top right) and in the print dialog set <b>Scale = 100% / Actual size</b> (not "Fit"), paper to match, margins Default. Drawings keep a ¼"+ safe margin so a home printer will not clip them. Letter is a reduced print (scales on the sheet are for 11×17).</p>
       <button type="button" class="ghost wide danger" id="btnReset">Reset to the sample deck</button>
     </details>
   </form>
@@ -222,6 +262,7 @@
 <script src="vendor/svg2pdf.umd.min.js"></script>
 <script src="vendor/osifont.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/outline.js"></script>
 <script src="js/svgkit.js"></script>
 <script src="js/watermark.js"></script>
 <script src="js/estimate-mark.js"></script>
@@ -229,6 +270,7 @@
 <script src="js/sheets2.js"></script>
 <script src="js/sheets3.js"></script>
 <script src="js/defaults.js"></script>
+<script src="js/outline-ui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -337,11 +337,14 @@
     // site plan geometry (City addition form: lot, existing buildings, distances to all property lines)
     const site = st.site || {};
     const lotW = DP.parseLen(site.lotW), lotD = DP.parseLen(site.lotD);
-    const hW = DP.parseLen(site.houseW), hD = DP.parseLen(site.houseD);
+    const ol = DP.OL ? DP.OL.analyze(site) : null; // drawn house outline (null = plain rectangle from house width x depth)
+    const hW = ol ? ol.w : DP.parseLen(site.houseW), hD = ol ? ol.h : DP.parseLen(site.houseD);
     const hFront = DP.parseLen(site.frontSB), hLeft = DP.parseLen(site.leftSB);
     const dOff = DP.parseLen(d.offset) || 0;
     const siteOk = [lotW, lotD, hW, hD, hFront, hLeft].every(isFinite);
-    const deckSite = { x: (isFinite(hLeft) ? hLeft : 0) + dOff, y: (isFinite(hFront) ? hFront : 0) + (isFinite(hD) ? hD : 0) + (attached ? 0 : DP.parseLen(d.gap) || 1) };
+    const contact = ol ? DP.OL.deckContact(ol, dOff, L, attached) : null;
+    const deckSite = { x: (isFinite(hLeft) ? hLeft : 0) + dOff, y: ol ? (isFinite(hFront) ? hFront : 0) + contact.wallY + (attached ? 0 : DP.parseLen(d.gap) || 1) : (isFinite(hFront) ? hFront : 0) + (isFinite(hD) ? hD : 0) + (attached ? 0 : DP.parseLen(d.gap) || 1) };
+    const house = ol ? { ol, contact, wallY: contact.wallY, yShift: contact.wallY + (attached ? 0 : DP.parseLen(d.gap) || 1), dOff, gap: attached ? 0 : DP.parseLen(d.gap) || 1 } : null;
     const sideL = deckSite.x, sideR = (isFinite(lotW) ? lotW : 0) - deckSite.x - L, rearD = (isFinite(lotD) ? lotD : 0) - deckSite.y - Wt;
     const houseRear = (isFinite(lotD) && isFinite(hFront) && isFinite(hD)) ? lotD - hFront - hD : NaN;
 
@@ -420,6 +423,16 @@
     }
     if (shape) add('L-shaped deck', 'Each zone framed per Tables 2/3', zones.length + ' framing zones, rims bolted at joint', 'VERIFY', SRC_W + ' Tables 2–3');
     if (attached) add('Ledger attachment', 'Not in City guide', st.ledger.spacing + '" o.c. staggered', 'VERIFY', 'MBC Part 9');
+    if (house) {
+      const nJog = house.ol.edges.filter((e) => e.face === 'rear').length - 1;
+      add('House outline (drawn)', 'Dimensions from owner / site measure', house.ol.edges.length + ' walls, ' + DP.fmt(house.ol.w) + ' × ' + DP.fmt(house.ol.h) + ' overall, ' + (nJog > 0 ? nJog + ' rear-wall jog(s)' : 'straight rear wall'), 'INFO', 'Deck Planner');
+      if (attached) {
+        const c = house.contact;
+        if (c.intrude.length) add('Deck vs house bump-out', 'Deck clear of the house footprint', 'house bumps out ' + DP.fmt(Math.max(...c.intrude.map((q) => q[2]))) + ' into the deck span', 'NG', 'Deck Planner');
+        if (c.gaps.length || c.touch.length > 1) add('Ledger across a wall jog', 'Ledger on one straight wall piece', 'touches wall for ' + c.touch.map((q) => DP.fmt(q[1] - q[0])).join(' + ') + (c.gaps.length ? '; off the wall for ' + c.gaps.map((q) => DP.fmt(q[1] - q[0])).join(' + ') : ''), 'VERIFY', 'Deck Planner / MBC Part 9');
+        else add('Ledger on straight wall', 'Ledger on one straight wall piece', DP.fmt(c.touch.length ? c.touch[0][1] - c.touch[0][0] : 0) + ' on wall', 'OK', 'Deck Planner');
+      }
+    }
     const doors = openings.filter((o) => o.type === 'door'), wins = openings.filter((o) => o.type === 'window');
     add('Doors to deck shown', 'Location of doors accessing deck', doors.length ? doors.map((o) => o.mark).join(', ') : 'none entered', doors.length ? 'OK' : 'VERIFY', 'MB ITS Guide 06 s.2');
     add('Basement windows in deck area', 'Location; note if bedroom', wins.length ? wins.map((o) => o.mark + (o.bedroom ? ' (bedroom)' : '')).join(', ') : 'none entered', wins.length ? 'OK' : 'INFO', 'MB ITS Guide 06 s.2');
@@ -439,7 +452,7 @@
       topDeck, topJoist, botJoist, beamTop, beamBot, useLedger: sec.useLedger, anyLedger: useLedger, allowedIn, clear, nSpans: sec.nSpans, beamsV: sec.beamsV, sjl: sec.sjl, sjlMax,
       postsU: sec.postsU, postSp, nPosts: sec.nPosts, joistsU: sec.joistsU, nJ, joistLen: sec.joistLen, footings, maxLoad, deepReq, pierAbove, pierDepth, pierTop, postH, braceAt, braced: postH > braceAt,
       guardReq, guardOn, guardHIn, guardRuns, landingRuns, guardLF, stair, landing, stairFootings: (stair && stair.footings) || [], area, landingArea, shape, poly, edges, zones, sec, openings, heights,
-      lotW, lotD, hW, hD, hFront, hLeft, deckSite, sideL, sideR, rearD, houseRear, siteOk,
+      lotW, lotD, hW, hD, hFront, hLeft, deckSite, house, sideL, sideR, rearD, houseRear, siteOk,
       Hexist, Hfin, Hdec, raiseOn, raiseFt, gradeFin: raiseFt,
       checks, st, ohMax,
     };

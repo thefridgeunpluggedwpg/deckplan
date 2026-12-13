@@ -1,14 +1,20 @@
 /* DeckPlan UI: binds the form to state, renders live sheets, exports PDF via jsPDF + svg2pdf (vendored). */
 (function () {
   const DP = window.DP;
-  const KEY = 'deckplan.project.v1';
+  const IS_PREVIEW = /preview/i.test(location.pathname);
+  const LIVE_KEY = 'deckplan.project.v1';
+  const KEY = IS_PREVIEW ? 'deckplan.preview.project.v1' : LIVE_KEY; // the preview never writes to the live app's saved project
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   let st = load();
   let model = null, sheets = [], cur = 'A0', timer = 0;
 
   function load() {
-    try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) return merge(DP.defaultState(), j); } catch (e) { /* ignore */ }
+    try {
+      let raw = localStorage.getItem(KEY);
+      if (raw == null && IS_PREVIEW) raw = localStorage.getItem(LIVE_KEY); // first preview run: start from the live project (read only)
+      const j = JSON.parse(raw); if (j && j.v === 1) return merge(DP.defaultState(), j);
+    } catch (e) { /* ignore */ }
     return DP.defaultState();
   }
   function merge(a, b) { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; }
@@ -45,6 +51,7 @@
       if (el.hasAttribute('data-len')) showParsed(el);
     });
     syncVisibility();
+    if (DP.outlineUI) DP.outlineUI.refresh();
   }
   function showParsed(el) {
     let s = el.nextElementSibling;
@@ -93,7 +100,12 @@
     return req.every((k) => { const v = DP.parseLen(get(k)); return isFinite(v) && (v > 0 || /\.at$/.test(k) && v === 0); });
   }
 
+  function syncOutline() { // a drawn outline sets the house box (width x depth) so old versions and the rectangle fallback agree
+    const o = st.site && st.site.outline;
+    if (o && o.mode === 'draw') { const an = DP.OL.analyze(st.site); if (an) { st.site.houseW = DP.OL.fmtLen(an.w); st.site.houseD = DP.OL.fmtLen(an.h); } }
+  }
   function render() {
+    syncOutline();
     save();
     if (!valid()) { toast('Some lengths are missing or not readable. Fix the red fields.'); return; }
     try { model = DP.compute(st); sheets = DP.buildSheets(model, st); }
@@ -159,7 +171,7 @@
     ctx.drawImage(img, 0, 0, pxW, pxH);
     return canvas.toDataURL('image/jpeg', q);
   }
-  async function pdf(list, filename) {
+  async function pdf(list, filename, opts) {
     const { jsPDF } = window.jspdf;
     const letter = st.out.paper === 'letter';
     const estimate = DP.isEstimateCopy(st);
@@ -173,13 +185,18 @@
       doc.setFont(F.name, 'normal');
     }
     const stage = $('#pdfStage');
+    // Printing: the sheet border (36..1206 x 18..774) is centred on the page and scaled to leave at least a 0.3" (letter) / 0.28" (tabloid) safe margin all round.
+    // Tabloid prints at about 99.5% (true scale within printer tolerance); letter is a reduced print (about 64%).
+    const margin = letter ? 22 : 20, BX0 = 36, BY0 = 18, BX1 = 1206, BY1 = 774;
+    const k = Math.min((fmtA[0] - 2 * margin) / (BX1 - BX0), (fmtA[1] - 2 * margin) / (BY1 - BY0));
+    const w = 1224 * k, h = 792 * k, x = fmtA[0] / 2 - ((BX0 + BX1) / 2) * k, y = fmtA[1] / 2 - ((BY0 + BY1) / 2) * k;
+    pdf.lastLayout = { page: fmtA, k, marginPt: margin, marginIn: margin / 72 };
+    // thin hairlines vanish on a home printer: nothing prints thinner than 0.3 pt on paper
+    const printable = (svg) => svg.replace(/stroke-width="([0-9.]+)"/g, (m0, v) => 'stroke-width="' + Math.max(+v, 0.3 / k).toFixed(3) + '"');
     for (let i = 0; i < list.length; i++) {
       if (i) doc.addPage(fmtA, 'landscape');
-      stage.innerHTML = list[i].svg;
+      stage.innerHTML = printable(list[i].svg);
       const el = stage.querySelector('svg');
-      const k = letter ? Math.min(792 / 1224, 612 / 792) : 1;
-      const w = 1224 * k, h = 792 * k;
-      const x = (fmtA[0] - w) / 2, y = (fmtA[1] - h) / 2;
       if (estimate) {
         const data = await rasterizeSvg(el, w, h);
         doc.addImage(data, 'JPEG', x, y, w, h);
@@ -189,8 +206,9 @@
     }
     stage.innerHTML = '';
     const kind = estimate ? 'estimate copy (watermarked)' : 'final paid copy (clean)';
-    doc.setProperties({ title: 'Deck Planner — ' + (st.project.address || 'deck permit drawings') + ' — ' + kind, subject: 'Residential deck, City of Winnipeg', author: st.project.drawnBy || 'Carpenter Johnny', creator: 'Deck Planner v1.3.6' });
-    doc.save(filename);
+    doc.setProperties({ title: 'Deck Planner — ' + (st.project.address || 'deck permit drawings') + ' — ' + kind, subject: 'Residential deck, City of Winnipeg', author: st.project.drawnBy || 'Carpenter Johnny', creator: 'Deck Planner v1.4.0' });
+    try { doc.viewerPreferences({ PrintScaling: 'None', FitWindow: true }); } catch (e) { /* older viewers ignore it */ }
+    if (!(opts && opts.print)) doc.save(filename);
     return doc;
   }
   const slug = () => ((st.project.address || 'deck').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'deck') + '-' + (st.project.date || '');
@@ -208,6 +226,20 @@
     b.disabled = false; b.textContent = labelExport();
   }
   $('#btnPdf').addEventListener('click', exportAll);
+  async function printAll() {
+    const b = $('#btnPrint'); b.disabled = true; b.textContent = 'Preparing…';
+    const win = window.open('', '_blank'); // opened inside the tap so pop-up blockers allow it
+    try {
+      const reduced = st.out.paper === 'letter';
+      const list = DP.buildSheets(model, st, { reduced });
+      const name = 'deck-permit-' + slug() + '-' + copyTag() + '.pdf';
+      const doc = await pdf(list, name, { print: true });
+      if (win) { win.location.href = doc.output('bloburl'); toast('PDF opened in a new tab. Press Ctrl+P (Cmd+P) there. Set Scale to 100% / Actual size.'); }
+      else { doc.save(name); toast('Pop-ups are blocked, so the PDF was saved instead. Open it and print at 100% / Actual size.'); }
+    } catch (e) { console.error(e); if (win) win.close(); toast('Could not prepare the print: ' + e.message); }
+    b.disabled = false; b.textContent = 'Print';
+  }
+  $('#btnPrint').addEventListener('click', printAll);
   $('#btnSave').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(st, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'deckplan-' + slug() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -225,7 +257,9 @@
 
   let tt; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 4200); }
 
-  window.DeckPlanApp = { get state() { return st; }, get model() { return model; }, get sheets() { return sheets; }, render, exportAll, pdf, set: (k, v) => { set(k, v); fillForm(); render(); } };
+  window.DeckPlanApp = { get state() { return st; }, get model() { return model; }, get sheets() { return sheets; }, render, changed: () => { fillForm(); render(); }, exportAll, pdf, set: (k, v) => { set(k, v); fillForm(); render(); } };
+  if (IS_PREVIEW) $('#pvBadge').hidden = false;
+  if (DP.outlineUI) DP.outlineUI.init();
   fillForm(); render();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
