@@ -118,7 +118,7 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 #olSvg .pt.first{fill:#e4f3ea;stroke:var(--ok);stroke-width:3}
 #olSvg .ghost{stroke:var(--orange);stroke-width:2;stroke-dasharray:5 4;opacity:.8}
 #olSvg .ghostpt{fill:none;stroke:var(--orange);stroke-width:2}
-#olSvg .dimt{font:12px var(--font);fill:#444;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}
+#olSvg .dimt{font:600 12.5px var(--font);fill:#444;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}
 #olSvg .dimt.on{fill:var(--orange);font-weight:700}
 #olSvg .lab{font:10.5px var(--font);fill:#8a929a;letter-spacing:.05em;pointer-events:none}
 #olSvg .hint{font:14px var(--font);fill:#7a828b;pointer-events:none}
@@ -168,3 +168,35 @@ body.kp-open .oled{padding-bottom:330px}
 }
 .olzl{margin:0 auto 0 0;align-self:center}
 .oled.big .olcanvas{display:flex}
+
+/* v1.4.1: simplified outline editor */
+#olSvg,#olSvg *{touch-action:none}
+.olcanvas,#olSvg{touch-action:none;overscroll-behavior:contain}
+.olhead{flex-wrap:wrap}
+.olhead .note{flex:1 1 140px}
+.olicons{display:flex;gap:6px}
+.olicon{width:44px;height:44px;min-height:44px;padding:0;border:1px solid #aeb4bb;border-radius:8px;background:#fff;color:var(--graphite);display:inline-flex;align-items:center;justify-content:center;margin:0}
+.olicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.olicon.danger{color:var(--ng)}
+.olicon[disabled]{opacity:.35}
+.olzoom button#olFit svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:middle}
+.oldim{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin-top:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.oldim[hidden]{display:none}
+.oldimtitle{font-size:13px;color:var(--steel);white-space:nowrap}
+.oldim label{display:flex;align-items:center;gap:6px;margin:0;flex:1;min-width:0;font-weight:600;color:var(--graphite)}
+.oldim input{margin:0;min-height:44px;font-size:17px;min-width:0;width:100%}
+.oled .olkp{position:static;box-shadow:none;border:1px solid #b9bfc5;border-radius:8px;margin-top:8px;padding:8px}
+#olSvg .ptring{fill:none;stroke:var(--orange);stroke-width:2;opacity:.6}
+#olSvg .dragguide{stroke:var(--orange);stroke-width:1.2;stroke-dasharray:4 3}
+#olSvg .dragdim{font:700 13px var(--font);fill:#fff;paint-order:stroke;stroke:var(--orange);stroke-width:5px;stroke-linejoin:round}
+#olSvg .kind rect{stroke:#fff;stroke-width:1.5}
+#olSvg .kind text{font:700 9px var(--font);fill:#fff;letter-spacing:.04em}
+#olSvg .kind.out rect{fill:#1d6fd1}
+#olSvg .kind.in rect{fill:#c2410c}
+.oled.big .olbody{flex-direction:column}
+@media (min-width:900px){.oled.big .olbody{flex-direction:column}.oled.big .olcanvas{flex:1;height:auto;min-height:0}}
+.oldim label{flex:0 1 170px}
+.oldim input{max-width:150px}
+.oldimtitle{margin-right:auto}
+#olSvg .dragbox rect{fill:#fff;stroke:var(--orange);stroke-width:1.5;opacity:.96}
+#olSvg .dragbox text{font:700 13px var(--font);fill:var(--graphite)}

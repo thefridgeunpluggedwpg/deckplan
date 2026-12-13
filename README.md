@@ -12,6 +12,15 @@ A static web app (HTML/JS, no backend, works offline). You enter a deck design a
 
 Each sheet has a border and a title block (Carpenter Johnny, project, address, legal description, owner, revision table, general notes, drawn by / checked / date / scale, sheet title and number such as "1 OF 5").
 
+## New in v1.4.1 (12 Dec 2026)
+
+- **Simpler outline editor.** Double-tap (double-click) on empty grid adds a dot; a single tap never adds one. Dots join in order and the outline closes back to the first dot. Tap a dot to select it, then drag it (6" snap); the two neighbouring dots follow so walls stay square.
+- A small X / Y row under the grid shows the selected dot's distance from the previous dot. Type to adjust (number keypad on phones); dragging updates the fields live. While dragging, a small box shows X and Y to the previous and next dot.
+- Only Undo, Delete selected dot and Clear remain, as small icons. Bump-out / Cut-in buttons, wall list and the old keypad flow are gone.
+- Each wall shows its length; once closed, each corner gets an OUT badge (convex, bump-out) or IN badge (concave, cut-in).
+- Grid jump fix: a plain tap never moves or zooms the view; no auto-fit on release; pan starts only after a 10 px move, no momentum; lifting one finger of a pinch never moves the view; touch-action none plus preventDefault so page scrolling cannot steal the gesture. Recenter button kept.
+- Cache is v1.4.1.
+
 ## New in v1.4.0 (PREVIEW, 12 Dec 2026)
 
 - **House outline draw grid.** House shape = "Simple rectangle" (default, old projects load unchanged) or "Draw the outline". Click or tap to add corners (6" snap), click or tap a wall to type its length (any format the app already reads), Undo, Delete point, Clear, Bump-out / Cut-in helpers, zoom +/-/Fit, pinch and wheel zoom. Typed lengths always win over where the drawing snapped.

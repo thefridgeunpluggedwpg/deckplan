@@ -6,7 +6,7 @@
 <title>Deck Planner — deck permit drawings</title>
 <meta name="description" content="Enter a deck design and get City of Winnipeg permit-style blueprint drawings: site plan, overhead plan and side elevation. Estimate copies are watermarked; a final paid copy is clean.">
 <meta name="theme-color" content="#2b3036">
-<meta name="deckplan-version" content="1.4.0">
+<meta name="deckplan-version" content="1.4.1">
 <meta name="apple-mobile-web-app-title" content="Deck Planner">
 <meta name="application-name" content="Deck Planner">
 <link rel="manifest" href="manifest.webmanifest">
@@ -72,39 +72,32 @@
         <label>House depth<input data-k="site.houseD" data-len></label>
       </div>
       <div id="olEditor" class="oled" hidden>
-        <div class="olhead"><p class="note" id="olReadout"></p><button type="button" class="ghost small" id="olExpand">Bigger canvas</button></div>
-        <div class="oltools">
-          <button type="button" class="ghost small" id="olUndo">Undo</button>
-          <button type="button" class="ghost small" id="olDelPt">Delete point</button>
-          <button type="button" class="ghost small danger" id="olClear">Clear</button>
-          <button type="button" class="ghost small" id="olRect">Start from rectangle</button>
+        <div class="olhead">
+          <p class="note" id="olHint">Double-tap to add a point</p>
+          <div class="olicons">
+            <button type="button" class="olicon" id="olUndo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+            <button type="button" class="olicon" id="olDelPt" aria-label="Delete selected dot" title="Delete selected dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button>
+            <button type="button" class="olicon danger" id="olClear" aria-label="Clear all dots" title="Clear all dots"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <button type="button" class="ghost small" id="olExpand">Bigger canvas</button>
         </div>
         <div class="olbody">
           <div class="olcanvas">
             <svg id="olSvg" viewBox="0 0 340 300" role="img" aria-label="House outline grid"></svg>
-            <div class="olzoom"><span class="note olzl">Zoom</span><button type="button" id="olZoomIn" aria-label="Zoom in">+</button><button type="button" id="olZoomOut" aria-label="Zoom out">−</button><button type="button" id="olFit" aria-label="Fit the outline">Fit</button></div>
+            <div class="olzoom"><button type="button" id="olZoomIn" aria-label="Zoom in">+</button><button type="button" id="olZoomOut" aria-label="Zoom out">−</button><button type="button" id="olFit" aria-label="Recenter and fit the outline" title="Recenter"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
           </div>
-          <div class="olside">
-            <p class="note" id="olMsg"></p>
-            <div class="oltools">
-              <button type="button" class="ghost small" id="olBump">Bump-out on selected wall</button>
-              <button type="button" class="ghost small" id="olCut">Cut-in on selected wall</button>
-              <label class="olsnap">Snap<select id="olSnap"><option value="0.5">6"</option><option value="1">1'</option><option value="2">2'</option></select></label>
+          <div id="olDim" class="oldim" hidden>
+            <span class="oldimtitle" id="olDimTitle">Dot 1</span>
+            <label>X <input id="olDimX" inputmode="none" autocomplete="off" aria-label="X distance from the previous dot"></label>
+            <label>Y <input id="olDimY" inputmode="none" autocomplete="off" aria-label="Y distance from the previous dot"></label>
+          </div>
+          <div id="olKeypad" class="olkp" hidden aria-label="Number keypad">
+            <div class="olkpgrid">
+              <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="back" aria-label="Backspace">⌫</button>
+              <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="'" aria-label="feet">'</button>
+              <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k='"' aria-label="inches">"</button>
+              <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="-">-</button><button type="button" data-k="done" class="kpdone">Done</button>
             </div>
-            <div id="olSegs" class="olsegs"></div>
-            <p class="note">Walls run in the order you drew them. Right = along the street side, Back = toward the rear lane. Typed lengths always win over where a tap landed; the last wall in each direction follows from closing the shape.</p>
-            <p class="note olkeys-fine"><b>Mouse:</b> click to add a corner, click a wall to type its length, scroll to zoom, drag to move. <b>Keys:</b> Enter closes the shape, Esc deselects, Delete removes the selected corner, Ctrl+Z undoes.</p>
-            <p class="note olkeys-touch"><b>Touch:</b> tap to add a corner, tap a wall to type its length on the keypad, pinch or use + / − to zoom, drag to move.</p>
-          </div>
-        </div>
-        <div id="olKeypad" class="olkp" hidden aria-label="Length keypad">
-          <div class="olkphead"><b id="olKpTitle"></b><span id="olKpVal" class="kpval"></span><span id="olKpParsed" class="kpparsed"></span><button type="button" data-k="clear" class="kpclr">Clear</button></div>
-          <div class="olkpgrid">
-            <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="back" aria-label="Backspace">⌫</button>
-            <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="'" aria-label="feet">'</button>
-            <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k='"' aria-label="inches">"</button>
-            <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="-">-</button><button type="button" data-k="/">/</button>
-            <button type="button" data-k="space">space</button><button type="button" data-k="prev">‹ Prev</button><button type="button" data-k="next">Next ›</button><button type="button" data-k="done" class="kpdone">Done</button>
           </div>
         </div>
       </div>
